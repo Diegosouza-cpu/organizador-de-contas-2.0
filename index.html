@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Contas Pro — Organizador</title>
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon-192.png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">✔</div>
+      <div class="titles">
+        <h1>Contas Pro</h1>
+        <small>Organizador de contas (PWA + offline)</small>
+      </div>
+    </div>
+    <div class="top-actions">
+      <label class="input-search">
+        <input id="search" type="search" placeholder="Buscar por nome, categoria, observações…" />
+        <span class="icon">🔎</span>
+      </label>
+      <label class="switch" title="Tema claro/escuro">
+        <input id="toggleDark" type="checkbox" />
+        <span></span>
+      </label>
+    </div>
+  </header>
+
+  <main class="container">
+    <aside class="sidebar">
+      <div class="panel">
+        <h3>Filtros</h3>
+        <div id="statusFilter" class="segmented">
+          <button class="active" data-status="todas">Todas</button>
+          <button data-status="pendentes">Pendentes</button>
+          <button data-status="em_breve">Em breve</button>
+          <button data-status="vencidas">Vencidas</button>
+          <button data-status="pagas">Pagas</button>
+        </div>
+        <div class="group">
+          <label>Categoria</label>
+          <select id="category">
+            <option value="">Todas</option>
+            <option>Moradia</option>
+            <option>Transporte</option>
+            <option>Internet</option>
+            <option>Telefonia</option>
+            <option>Saúde</option>
+            <option>Educação</option>
+            <option>Lazer</option>
+            <option>Outros</option>
+          </select>
+        </div>
+        <div class="group">
+          <label>Ordenar por</label>
+          <select id="sortBy">
+            <option value="dueAsc">Vencimento ↑</option>
+            <option value="dueDesc">Vencimento ↓</option>
+            <option value="amountAsc">Valor ↑</option>
+            <option value="amountDesc">Valor ↓</option>
+            <option value="nameAsc">Nome A–Z</option>
+            <option value="nameDesc">Nome Z–A</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Dados</h3>
+        <div class="stack">
+          <button id="btnAdd" class="btn primary">+ Nova conta</button>
+          <button id="btnExport" class="btn">Exportar (.json)</button>
+          <label class="file btn">
+            Importar (.json)
+            <input id="inputImport" type="file" accept="application/json" />
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <section class="content">
+      <section class="summary">
+        <div class="card">
+          <div class="kpi-label">Total pendente</div>
+          <div id="sumPending" class="kpi-value">R$ 0,00</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Pagas (mês)</div>
+          <div id="sumPaid" class="kpi-value">R$ 0,00</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Vencendo em breve</div>
+          <div id="sumSoon" class="kpi-value">0</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Vencidas</div>
+          <div id="sumOverdue" class="kpi-value">0</div>
+        </div>
+      </section>
+
+      <section class="chart">
+        <canvas id="chartCanvas" width="900" height="180" aria-label="Gráfico pagas/pendentes/vencidas"></canvas>
+      </section>
+
+      <section class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>Nome</th>
+              <th>Categoria</th>
+              <th>Valor</th>
+              <th>Vencimento</th>
+              <th>Recorrente</th>
+              <th style="width: 280px">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div id="emptyState" class="empty hidden">Sem contas neste filtro.</div>
+      </section>
+    </section>
+  </main>
+
+  <!-- Modal -->
+  <dialog id="modal">
+    <form id="form" method="dialog" class="modal">
+      <header>
+        <h3 id="modalTitle">Nova conta</h3>
+        <button type="button" id="modalClose" class="icon">✕</button>
+      </header>
+      <div class="grid">
+        <label>Nome
+          <input name="name" type="text" required maxlength="60" placeholder="Ex.: Energia elétrica" />
+        </label>
+
+        <label>Categoria
+          <select name="category" required>
+            <option>Moradia</option>
+            <option>Transporte</option>
+            <option>Internet</option>
+            <option>Telefonia</option>
+            <option>Saúde</option>
+            <option>Educação</option>
+            <option>Lazer</option>
+            <option>Outros</option>
+          </select>
+        </label>
+
+        <label>Valor (R$)
+          <input name="amount" inputmode="decimal" placeholder="0,00" required />
+        </label>
+
+        <label>Vencimento
+          <input name="due" type="date" required />
+        </label>
+
+        <label class="row">
+          <input name="recurring" type="checkbox" />
+          <span>Recorrente (mês a mês)</span>
+        </label>
+
+        <label class="row">
+          <input name="paid" type="checkbox" />
+          <span>Já está paga</span>
+        </label>
+
+        <label>Observações
+          <textarea name="notes" rows="3" placeholder="Opcional"></textarea>
+        </label>
+      </div>
+
+      <footer class="row">
+        <button type="submit" class="btn primary">Salvar</button>
+        <button type="button" class="btn" id="btnDelete" hidden>Excluir</button>
+      </footer>
+      <input type="hidden" name="id" />
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js")
+          .then(() => console.log("Service Worker registrado"))
+          .catch(err => console.error("Erro SW:", err));
+      });
+    }
+  </script>
+</body>
+</html>
